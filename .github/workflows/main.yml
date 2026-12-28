@@ -1,3 +1,4 @@
+
 name: Build BATCOMPUTER APK
 
 on:
@@ -20,30 +21,31 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install unzip
-        run: sudo apt-get update && sudo apt-get install -y unzip
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
 
       - name: Extract BATCOMPUTER project
         run: |
           ZIP_FILE=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
           if [ -z "$ZIP_FILE" ]; then
-            echo "Project ZIP not found in repository root"
+            echo "Project ZIP not found"
             exit 1
           fi
           mkdir extracted
           unzip -q "$ZIP_FILE" -d extracted
-          GRADLEW=$(find extracted -type f -name gradlew | head -n 1)
-          if [ -z "$GRADLEW" ]; then
-            echo "Gradle wrapper not found"
+          PROJECT_FILE=$(find extracted -type f -name settings.gradle.kts | head -n 1)
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "Project settings file not found"
             exit 1
           fi
-          echo "PROJECT_DIR=$(dirname "$GRADLEW")" >> "$GITHUB_ENV"
+          echo "PROJECT_DIR=$(dirname "$PROJECT_FILE")" >> "$GITHUB_ENV"
 
       - name: Build APK
         run: |
           cd "$PROJECT_DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug
+          gradle assembleDebug
 
       - name: Save APK
         uses: actions/upload-artifact@v4
